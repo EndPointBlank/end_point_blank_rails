@@ -485,6 +485,9 @@ regex is applied only within the path-selected node(s). When a `regex` is presen
 match; `$$` for a literal `$`). Stacktraces and log messages/data are never masked (there is no
 `log` entry in the masking field map).
 
+The rules and the hook run on the whole body. A response body is cut to 1024 characters only
+afterwards, so a path rule applies however long the body is.
+
 **Credential and cookie headers are never sent.** Before any rule runs, the request and response
 records leave out `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key`,
 `Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Refresh-Token`, `X-Amz-Security-Token`,

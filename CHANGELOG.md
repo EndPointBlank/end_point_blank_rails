@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- **Masking rules apply to response bodies over 1024 characters (sc-1795).** The response record
+  cut the body to 1024 characters before masking it. A longer JSON body no longer parsed, so a rule
+  with a `path` (such as `$.password`) masked nothing and a value in the first 1024 characters was
+  sent as it was. The body is now masked whole and then cut. `mask_hook` also receives the whole
+  body. Request bodies were already masked whole.
+
+### Changed
+
+- `Writers::ResponseWriter#payload` returns the body uncut; `write` cuts it after masking.
+
 ## 0.14.0
 
 ### Added

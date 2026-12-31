@@ -37,7 +37,7 @@ module EndPointBlank
             uuid: request_uuid(env),
             status: status,
             headers: headers,
-            body: truncate(normalize_body(body)),
+            body: normalize_body(body),
             sent_at: Time.now.utc.iso8601(3),
             route: route,
             method: request&.request_method,
@@ -47,14 +47,19 @@ module EndPointBlank
       end
 
       def write(status:, headers: {}, body: nil, data: {})
-        enqueue(apply_masking(payload(status:, headers:, body:, data:), :response))
+        masked = apply_masking(payload(status:, headers:, body:, data:), :response)
+        enqueue(truncate_body(masked))
       end
 
       private
-      def truncate(body)
-        return body if body.nil? || body.length <= 1024
 
-        body[0...1024] + "..."
+      # Only after masking: a cut JSON body no longer parses, so a path rule
+      # would find nothing to mask in it (sc-1795).
+      def truncate_body(payload)
+        body = payload[:body] if payload.is_a?(Hash)
+        return payload unless body.is_a?(String) && body.length > 1024
+
+        payload.merge(body: "#{body[0...1024]}...")
       end
 
       def normalize_body(body)
