@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.1
 
 ### Security
 
@@ -13,6 +13,14 @@
 ### Changed
 
 - `Writers::ResponseWriter#payload` returns the body uncut; `write` cuts it after masking.
+
+### Documentation
+
+- **Versions are declared as `"1"`, not `"v1"`.** The endpoint registration
+  examples used `"v1"`, which never matches the `"1"` read from a request. An
+  endpoint already registered as `"v1"` should change to `"1"`: until it does,
+  its calls are not counted against that version and its `Deprecation` and
+  `Sunset` headers are never sent.
 
 ## 0.14.0
 

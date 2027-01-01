@@ -10,14 +10,14 @@ module EndPointBlank
         # managed in the EndPointBlank portal, where changing it does not require
         # shipping code. This reports which versions exist, not what they mean.
         #
-        # @param versions [Array<String>] List of version strings (e.g., ["v1", "v2"])
+        # @param versions [Array<String>] List of version strings (e.g., ["1", "2"])
         # @param options [Hash] Options hash with :only or :except keys
         # @option options [Array<Symbol>] :only Actions to include in versioning
         # @option options [Array<Symbol>] :except Actions to exclude from versioning
         #
         # Example:
-        #   version ["v1", "v2"], only: [:index]
-        #   version ["v3"], except: [:destroy]
+        #   version ["1", "2"], only: [:index]
+        #   version ["3"], except: [:destroy]
         def version(values, options = {})
           versions = Array(values)
           @versioning_config ||= {}
@@ -32,7 +32,7 @@ module EndPointBlank
         end
 
         # Versions the given action serves.
-        # @return [Array<String>] e.g. ["v1", "v2"]; empty when none declared.
+        # @return [Array<String>] e.g. ["1", "2"]; empty when none declared.
         def versions(action)
           @versioning_config&.fetch(action, []) || []
         end
