@@ -485,6 +485,9 @@ regex is applied only within the path-selected node(s). When a `regex` is presen
 match; `$$` for a literal `$`). Stacktraces and log messages/data are never masked (there is no
 `log` entry in the masking field map).
 
+The rules and the hook run on the whole body. A response body is cut to 1024 characters only
+afterwards, so a path rule applies however long the body is.
+
 **Credential and cookie headers are never sent.** Before any rule runs, the request and response
 records leave out `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key`,
 `Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Refresh-Token`, `X-Amz-Security-Token`,
@@ -519,9 +522,15 @@ class OrdersController < ApplicationController
   # or: include EndPointBlank::Rails::Authenticated  # authenticate only, no caching
   include EndPointBlank::Rails::Versioned
 
-  version ["v1", "v2"], only: [:index]
+  version ["1", "2"], only: [:index]
 end
 ```
+
+**Declare a version as the number alone: `"1"`, not `"v1"`.** `Accept: application/vnd.api.v1+json`,
+`X-Api-Version: v1`, `?version=v1` and `/v1/` in the path are all read as `"1"`, and EndPointBlank
+compares the two strings exactly. An endpoint declared as `"v1"` is still authorized, but its calls
+are not counted against that version, and callers never get its `Deprecation` and `Sunset` headers.
+With your own `version_finder`, declare exactly the strings it returns.
 
 `app_name` falls back to `Rails.application.name.underscore` automatically, so Rails apps
 typically only need to configure `client_id` / `client_secret` (and `app_name` only to override

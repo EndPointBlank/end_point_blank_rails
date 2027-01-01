@@ -21,6 +21,13 @@ RSpec.describe EndPointBlank::Writers::ResponseWriter do
     described_class.instance.payload(status: 200, headers: {}, body: body)[:body]
   end
 
+  def body_sent_for(body)
+    sent = nil
+    allow(described_class.instance).to receive(:enqueue) { |payload| sent = payload }
+    described_class.write(status: 200, headers: {}, body: body)
+    sent[:body]
+  end
+
   describe "recording the response body" do
     # A Rack body is an enumerable of chunks, not a string; recording it
     # without joining would store "#<Rack::BodyProxy...>" instead of the
@@ -46,14 +53,60 @@ RSpec.describe EndPointBlank::Writers::ResponseWriter do
     end
 
     it "truncates a large body and marks it, so one response cannot dominate the payload" do
-      recorded = body_recorded_for(["x" * 5000])
+      recorded = body_sent_for(["x" * 5000])
 
       expect(recorded.length).to eq(1027)
       expect(recorded).to end_with("...")
     end
 
     it "leaves a body at the limit untouched" do
-      expect(body_recorded_for(["x" * 1024])).to eq("x" * 1024)
+      expect(body_sent_for(["x" * 1024])).to eq("x" * 1024)
+    end
+  end
+
+  # sc-1795: the body used to be cut before it was masked. The cut JSON no
+  # longer parsed, so $.password found nothing and the value was sent.
+  describe "masking a response body over the limit" do
+    let(:configuration) { EndPointBlank::Configuration.instance }
+
+    around do |example|
+      rules = configuration.masking_rules
+      hook = configuration.mask_hook
+      example.run
+      configuration.masking_rules = rules
+      configuration.mask_hook = hook
+    end
+
+    it "applies a path rule, then truncates" do
+      configuration.masking_rules = [
+        { target: "response_body", path: "$.password", replacement_value: "[redacted]" }
+      ]
+
+      sent = body_sent_for([JSON.generate({ password: "hunter2", pad: "x" * 2000 })])
+
+      expect(sent).not_to include("hunter2")
+      expect(sent).to start_with('{"password":"[redacted]"')
+      expect(sent).to end_with("...")
+      expect(sent.length).to eq(1027)
+    end
+
+    it "applies a regex rule to a value the limit would have split" do
+      configuration.masking_rules = [
+        { target: "response_body", regex: '\d{16}', replacement_value: "[card]" }
+      ]
+
+      expect(body_sent_for(["#{"x" * 1016}4111111111111111"])).not_to include("4111")
+    end
+
+    it "gives the hook the whole body and truncates what it returns" do
+      seen = nil
+      configuration.mask_hook = lambda do |payload, _record_type|
+        seen = payload[:body]
+        payload.merge(body: "y" * 3000)
+      end
+
+      expect(body_sent_for(["x" * 5000])).to eq("#{"y" * 1024}...")
+      expect(seen).to eq("x" * 5000)
     end
   end
 end
